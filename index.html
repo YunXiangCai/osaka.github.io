@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>日本必買清單</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #ff4757;
+            --bg: #f1f2f6;
+            --card: #ffffff;
+            --text: #2f3542;
+            --sub-text: #a4b0be;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            color: var(--text);
+            padding-bottom: 80px; /* 留給下方按鈕空間 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 頂部導航欄 */
+        header {
+            background: var(--card);
+            padding: 15px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .summary {
+            font-size: 14px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* 列表區域 */
+        .list-container {
+            padding: 15px;
+        }
+
+        .empty-state {
+            text-align: center;
+            margin-top: 50px;
+            color: var(--sub-text);
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card.bought {
+            opacity: 0.6;
+            background: #eccc;
+        }
+        
+        .card.bought .item-name {
+            text-decoration: line-through;
+        }
+
+        .item-icon {
+            width: 45px;
+            height: 45px;
+            background: #ffeaa7;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .item-details {
+            flex-grow: 1;
+        }
+
+        .item-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .item-price {
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #dfe4ea;
+            padding: 10px;
+            font-size: 18px;
+        }
+        .delete-btn:hover { color: #ff6b6b; }
+
+        /* 浮動新增按鈕 (FAB) */
+        .fab {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background: var(--primary);
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 15px rgba(255, 71, 87, 0.4);
+            cursor: pointer;
+            z-index: 200;
+            border: none;
+            transition: transform 0.2s;
+        }
+
+        .fab:active { transform: scale(0.9); }
+
+        /* 彈出視窗 Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 300;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: white;
+            width: 85%;
+            max-width: 400px;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal h2 { margin-top: 0; font-size: 20px; }
+
+        .form-group { margin-bottom: 15px; }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #f1f2f6;
+            border-radius: 10px;
+            font-size: 16px;
+            box-sizing: border-box; /* 修正寬度問題 */
+            outline: none;
+        }
+        
+        input:focus { border-color: var(--primary); }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-secondary { background: #f1f2f6; color: var(--text); }
+
+        /* 類別標籤 */
+        .category-select {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        
+        .cat-chip {
+            padding: 6px 12px;
+            background: #f1f2f6;
+            border-radius: 20px;
+            font-size: 13px;
+            white-space: nowrap;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .cat-chip.selected {
+            background: #ffeaa7;
+            color: #d35400;
+            border-color: #fdcb6e;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🇯🇵 日本必買</h1>
+        <div class="summary">預算: ¥<span id="total-budget">0</span></div>
+    </header>
+
+    <div class="list-container" id="shopping-list">
+        <div class="empty-state">
+            <i class="fas fa-shopping-bag" style="font-size: 40px; margin-bottom: 15px;"></i>
+            <p>目前沒有商品<br>點擊右下角 + 新增</p>
+        </div>
+    </div>
+
+    <button class="fab" onclick="openModal()">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h2>新增商品</h2>
+            
+            <div class="form-group">
+                <div class="category-select" id="cat-chips">
+                    <div class="cat-chip selected" onclick="selectCat(this, '🎁')">🎁 伴手禮</div>
+                    <div class="cat-chip" onclick="selectCat(this, '💄')">💄 藥妝</div>
+                    <div class="cat-chip" onclick="selectCat(this, '🔌')">🔌 電器</div>
+                    <div class="cat-chip" onclick="selectCat(this, '👗')">👗 服飾</div>
+                    <div class="cat-chip" onclick="selectCat(this, '🍜')">🍜 食品</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="input-name" placeholder="商品名稱 (例: EVE止痛藥)">
+            </div>
+            
+            <div class="form-group">
+                <input type="number" id="input-price" placeholder="價格 (日幣)">
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="addItem()">新增</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let items = JSON.parse(localStorage.getItem('jp_app_items')) || [];
+        let currentIcon = '🎁';
+
+        const listEl = document.getElementById('shopping-list');
+        const modal = document.getElementById('modal');
+        const totalEl = document.getElementById('total-budget');
+
+        // 初始化
+        render();
+
+        function render() {
+            listEl.innerHTML = '';
+            let total = 0;
+
+            if (items.length === 0) {
+                listEl.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-plane" style="font-size: 40px; margin-bottom: 15px; color: #ccc;"></i>
+                    <p>準備好去日本爆買了嗎？<br>點擊 + 開始建立清單</p>
+                </div>`;
+            }
+
+            items.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.className = `card ${item.bought ? 'bought' : ''}`;
+                card.onclick = (e) => {
+                    if(!e.target.classList.contains('delete-btn')) toggleBought(idx);
+                };
+
+                card.innerHTML = `
+                    <div class="item-icon">${item.icon}</div>
+                    <div class="item-details">
+                        <span class="item-name">${item.name}</span>
+                        <span class="item-price">¥${parseInt(item.price).toLocaleString()}</span>
+                    </div>
+                    ${item.bought ? '<i class="fas fa-check" style="color:#2ed573; margin-right:10px;"></i>' : ''}
+                    <button class="delete-btn" onclick="deleteItem(${idx})">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                `;
+                listEl.appendChild(card);
+
+                if (!item.bought) total += parseInt(item.price || 0);
+            });
+
+            totalEl.innerText = total.toLocaleString();
+            localStorage.setItem('jp_app_items', JSON.stringify(items));
+        }
+
+        // 互動功能
+        function openModal() {
+            modal.classList.add('active');
+            document.getElementById('input-name').focus();
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            // 重置輸入
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-price').value = '';
+        }
+
+        function selectCat(el, icon) {
+            document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            currentIcon = icon;
+        }
+
+        function addItem() {
+            const name = document.getElementById('input-name').value;
+            const price = document.getElementById('input-price').value;
+
+            if (!name) return alert('請輸入商品名稱');
+
+            items.push({
+                name,
+                price: price || 0,
+                icon: currentIcon,
+                bought: false,
+                timestamp: new Date().getTime()
+            });
+
+            closeModal();
+            render();
+        }
+
+        function toggleBought(idx) {
+            items[idx].bought = !items[idx].bought;
+            render();
+        }
+
+        function deleteItem(idx) {
+            if(confirm('確定刪除這個商品嗎？')) {
+                items.splice(idx, 1);
+                render();
+            }
+        }
+    </script>
+</body>
+</html>
